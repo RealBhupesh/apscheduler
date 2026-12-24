@@ -232,3 +232,33 @@ async def test_psycopg_broker_idle_keepalive_does_not_republish(
                     pass
 
                 assert await receive.receive() == "SELECT 1"
+
+
+async def test_mqtt_broker_reconnect(
+    monkeypatch: pytest.MonkeyPatch, logger: Logger
+) -> None:
+    pytest.importorskip("paho.mqtt.client", reason="paho-mqtt is not installed")
+    from paho.mqtt.client import Client
+
+    from apscheduler.eventbrokers.mqtt import MQTTEventBroker
+
+    subscribed_topics: list[str] = []
+
+    def fake_connect(client: Client) -> None:
+        client.on_connect(client, None, None, None, None)
+
+    def fake_subscribe(client: Client, topic: str, qos: int) -> None:
+        subscribed_topics.append(topic)
+        client.on_subscribe(client, None, None, None, None)
+
+    monkeypatch.setattr(Client, "loop_start", fake_connect)
+    monkeypatch.setattr(Client, "loop_stop", lambda client: None)
+    monkeypatch.setattr(Client, "subscribe", fake_subscribe)
+    broker = MQTTEventBroker()
+    async with AsyncExitStack() as exit_stack:
+        await broker.start(exit_stack, logger)
+
+        # The client calls the same callbacks again after reconnecting
+        fake_connect(broker._client)
+
+    assert subscribed_topics == ["apscheduler", "apscheduler"]

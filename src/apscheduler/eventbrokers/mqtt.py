@@ -123,7 +123,9 @@ class MQTTEventBroker(BaseExternalEventBroker):
 
     def _on_subscribe(self, *_: Any) -> None:
         self._logger.info("%s: Subscribed", self.__class__.__name__)
-        self._ready_future.set_result(None)
+        # This is also called after every reconnection
+        if not self._ready_future.done():
+            self._ready_future.set_result(None)
 
     def _on_message(self, _: Any, __: Any, msg: MQTTMessage) -> None:
         event = self.reconstitute_event(msg.payload)

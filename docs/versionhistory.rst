@@ -71,6 +71,8 @@ APScheduler, see the :doc:`migration section <migration>`.
 - Fixed ``PsycopgEventBroker`` re-publishing the previous event on every idle keepalive
   interval instead of sending ``SELECT 1``
   (`#1246 <https://github.com/agronholm/apscheduler/pull/1246>`_; PR by @cosmoh8sgrass)
+- Fixed ``MQTTEventBroker`` no longer sending or receiving events after reconnecting to
+  the MQTT broker
 
 **4.0.0a6**
 
